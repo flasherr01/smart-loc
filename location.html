@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Lokasi Pengguna</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container">
+    <span class="navbar-brand mb-0 h1">SmartArea - Data Lokasi</span>
+    <button id="clearAllBtn" class="btn btn-danger btn-sm">Hapus Semua Data</button>
+  </div>
+</nav>
+
+<div class="container my-5">
+  <h2 class="mb-4">Data Lokasi Pengguna</h2>
+  <table class="table table-hover" id="locationTable">
+    <thead class="table-dark">
+      <tr>
+        <th>#</th>
+        <th>Timestamp</th>
+        <th>Device</th>
+        <th>Latitude</th>
+        <th>Longitude</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Data akan diisi JS -->
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="mapModal" tabindex="-1" aria-labelledby="mapModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="mapModalLabel">Detail Lokasi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="mapModalBody">
+        <!-- Peta akan muncul di sini -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+<script>
+  const tableBody = document.querySelector('#locationTable tbody');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+
+  // Load data dari localStorage
+  let data = JSON.parse(localStorage.getItem('userLocations')) || [];
+
+  function renderTable() {
+    tableBody.innerHTML = '';
+    data.forEach((item, index) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${index+1}</td>
+        <td>${item.timestamp}</td>
+        <td>${item.device}</td>
+        <td>${item.latitude}</td>
+        <td>${item.longitude}</td>
+        <td>
+          <button class="btn btn-sm btn-primary viewBtn">Lihat</button>
+          <button class="btn btn-sm btn-danger deleteBtn">Hapus</button>
+        </td>
+      `;
+      tableBody.appendChild(tr);
+
+      // Lihat lokasi
+      tr.querySelector('.viewBtn').addEventListener('click', () => {
+        document.getElementById('mapModalBody').innerHTML = `
+          <iframe width="100%" height="400" frameborder="0" 
+            src="https://www.openstreetmap.org/export/embed.html?bbox=${item.longitude-0.01}%2C${item.latitude-0.01}%2C${item.longitude+0.01}%2C${item.latitude+0.01}&layer=mapnik&marker=${item.latitude}%2C${item.longitude}">
+          </iframe>
+        `;
+        const mapModal = new bootstrap.Modal(document.getElementById('mapModal'));
+        mapModal.show();
+      });
+
+      // Hapus baris
+      tr.querySelector('.deleteBtn').addEventListener('click', () => {
+        if(confirm('Yakin ingin menghapus data ini?')) {
+          data.splice(index,1);
+          localStorage.setItem('userLocations', JSON.stringify(data));
+          renderTable();
+        }
+      });
+    });
+  }
+
+  renderTable();
+
+  // Hapus semua data
+  clearAllBtn.addEventListener('click', () => {
+    if(confirm('Yakin ingin menghapus semua data?')) {
+      data = [];
+      localStorage.removeItem('userLocations');
+      renderTable();
+    }
+  });
+</script>
+</body>
+</html>
